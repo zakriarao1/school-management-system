@@ -14,11 +14,3 @@ services:
         value: school_api.settings_render
       - key: DEBUG
         value: "false"
-      - key: ALLOWED_HOSTS
-        value: .onrender.com
-
-databases:
-  - name: school-db
-    plan: free
-    databaseName: school_db
-    user: school_user
