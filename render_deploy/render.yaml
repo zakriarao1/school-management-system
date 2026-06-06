@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: school-management-api
+    runtime: python
+    plan: free
+    autoDeploy: true
+    buildCommand: |
+      pip install -r requirements.txt
+      python manage.py collectstatic --noinput
+      python manage.py migrate
+    startCommand: gunicorn school_api.wsgi:application
+    envVars:
+      - key: DJANGO_SETTINGS_MODULE
+        value: school_api.settings_render
+      - key: DEBUG
+        value: "false"
+      - key: ALLOWED_HOSTS
+        value: .onrender.com
+
+databases:
+  - name: school-db
+    plan: free
+    databaseName: school_db
+    user: school_user

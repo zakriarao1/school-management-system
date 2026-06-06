@@ -1,0 +1,106 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container">
+    <div class="card">
+        <div class="card-title">📅 Mark Attendance</div>
+        
+        <form method="POST">
+            {% csrf_token %}
+            <div class="form-group">
+                <label>Select Class</label>
+                <select name="class_name" id="classSelect" required>
+                    <option value="">Select Class</option>
+                    {% for class in classes %}
+                    <option value="{{ class }}" {% if class == selected_class %}selected{% endif %}>
+                        {{ class }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label>Date</label>
+                <input type="date" name="date" value="{{ today|date:'Y-m-d' }}" required>
+            </div>
+            
+            <button type="button" class="btn btn-primary" onclick="loadStudents()">
+                Load Students
+            </button>
+        </form>
+    </div>
+    
+    {% if students %}
+    <div class="card">
+        <div class="card-title">👨‍🎓 Student Attendance</div>
+        <form method="POST">
+            {% csrf_token %}
+            <input type="hidden" name="class_name" value="{{ selected_class }}">
+            <input type="hidden" name="date" value="{{ today|date:'Y-m-d' }}">
+            
+            <div class="attendance-grid">
+                {% for student in students %}
+                <div class="attendance-item">
+                    <strong>{{ student.full_name }}</strong>
+                    <div class="status-buttons">
+                        <button type="button" class="status-btn status-present" 
+                                onclick="setStatus('{{ student.id }}', 'present')">
+                            ✓ Present
+                        </button>
+                        <button type="button" class="status-btn status-absent" 
+                                onclick="setStatus('{{ student.id }}', 'absent')">
+                            ✗ Absent
+                        </button>
+                        <button type="button" class="status-btn status-late" 
+                                onclick="setStatus('{{ student.id }}', 'late')">
+                            ⏰ Late
+                        </button>
+                    </div>
+                    <input type="hidden" name="status_{{ student.id }}" id="status_{{ student.id }}">
+                </div>
+                {% endfor %}
+            </div>
+            
+            <button type="submit" class="btn btn-success" style="margin-top: 20px;">
+                💾 Save Attendance
+            </button>
+        </form>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+function loadStudents() {
+    const classSelect = document.getElementById('classSelect');
+    const className = classSelect.value;
+    if (className) {
+        window.location.href = `?class=${className}`;
+    }
+}
+
+function setStatus(studentId, status) {
+    document.getElementById(`status_${studentId}`).value = status;
+    
+    // Update button styles
+    const buttons = document.querySelectorAll(`#status_${studentId}`).closest('.attendance-item').querySelectorAll('.status-btn');
+    buttons.forEach(btn => {
+        btn.style.opacity = '0.6';
+    });
+    event.target.style.opacity = '1';
+    
+    // Optional: Auto-save via AJAX
+    fetch('/api/mobile/attendance/mark/', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': '{{ csrf_token }}'
+        },
+        body: JSON.stringify({
+            student_id: studentId,
+            status: status,
+            date: '{{ today|date:"Y-m-d" }}'
+        })
+    });
+}
+</script>
+{% endblock %}
